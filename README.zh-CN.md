@@ -35,7 +35,6 @@ Kleion 是一套基于现代密码学原语构建的开源离线密码库核心�
 docs/
   whitepaper.md           Kleion 安全与架构白皮书（中文版）
   whitepaper-en.md        Kleion Security & Architecture Whitepaper (English)
-  design-v1.md            第一版架构设计与工程实测记录
 spec/
   threat-model.md         威胁模型与安全边界声明
   format.md               逐字节容器格式与密码学规范

@@ -1,5 +1,5 @@
 //! FIDO2 `hmac-secret` second-factor provider abstraction and Windows API v3 gating
-//! (`spec/format.md §3`, `docs/design-v1.md §12`).
+//! (`spec/format.md §3`).
 
 use kleion_crypto::{KEY_LEN, SlotType, random_bytes};
 use zeroize::Zeroizing;

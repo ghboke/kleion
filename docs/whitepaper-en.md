@@ -1,7 +1,7 @@
 # Kleion Security & Architecture Whitepaper
 
 > **Version**: 1.0 (Core format `format_version = 1`, cipher suite `suite_id = 1`)  
-> **Status**: V1 Core Implemented & Independently Vector-Verified  
+> **Status**: Core Implemented & Independently Vector-Verified  
 > **Languages**: [简体中文](whitepaper.md) | English  
 > **Normative Specifications**: [Threat Model](../spec/threat-model.md) · [Byte-Level Format Spec](../spec/format.md) · [Test Vectors & Negative Matrix](../spec/test-vectors.md)
 
@@ -17,7 +17,7 @@
 6. [Single-File Tamper-Evident Container & Full-Vault Integrity](#6-single-file-tamper-evident-container--full-vault-integrity)
 7. [Engineering Security Discipline & Independent Verifiability](#7-engineering-security-discipline--independent-verifiability)
 8. [Open Interoperability & Zero Vendor Lock-In](#8-open-interoperability--zero-vendor-lock-in)
-9. [Protocol & Ecosystem Roadmap (V2/V3)](#9-protocol--ecosystem-roadmap-v2v3)
+9. [Protocol & Ecosystem Roadmap](#9-protocol--ecosystem-roadmap)
 10. [Open-Source Licensing & Auditability](#10-open-source-licensing--auditability)
 
 ---
@@ -43,9 +43,9 @@ Modern digital identity is concentrated inside passwords, TOTP seeds, Passkeys, 
 
 ### 2.1 Architectural Comparison
 
-| Dimension | Cloud-Hosted Managers | Traditional Monolithic Vaults (KDBX) | **Kleion (V1 / V2 Architecture)** |
+| Dimension | Cloud-Hosted Managers | Traditional Monolithic Vaults (KDBX) | **Kleion** |
 |---|---|---|---|
-| **Data Sovereignty & Offline Use** | Tied to proprietary cloud | Fully offline | **Fully offline; V2 adds zero-knowledge self-hosted sync** |
+| **Data Sovereignty & Offline Use** | Tied to proprietary cloud | Fully offline | **Fully offline; designed for zero-knowledge self-hosted sync** |
 | **Encryption Granularity** | Vault-level or item-level | Whole-file stream (single key) | **Fresh random 256-bit `DEK` per item & per revision** |
 | **Tamper & Deletion Detection** | Server + client dependent | Whole-file HMAC (coarse-grained) | **Per-row `row_digest` + table-domain `root_hash` + `manifest_mac`** |
 | **Key Commitment** | Rarely implemented | Not implemented | **Encrypt-then-Commit 256-bit full CMT-4 (32B `commit_tag`, 128-bit collision resistance)** |
@@ -85,16 +85,16 @@ flowchart TB
 
     subgraph UNTRUSTED["Untrusted Storage & Transport Boundary"]
         DISK["Local Disk .kl / USB Drives / Cloud Drive Copies"]
-        SERVER["V2 Untrusted Self-Hosted Sync Server (Ciphertext & Signature Chain Only)"]
+        SERVER["Untrusted Self-Hosted Sync Server (Ciphertext & Signature Chain Only)"]
     end
 
     CORE -->|"Authenticated ciphertexts, commitments & MACs only"| DISK
-    CORE -.->|"V2 E2EE item change stream"| SERVER
+    CORE -.->|"E2EE item change stream (sync mode)"| SERVER
 ```
 
 ### 3.2 Adversary Model & Mitigations
 
-Kleion V1 defends against five adversary classes (see [spec/threat-model.md](../spec/threat-model.md)):
+Kleion defends against five adversary classes (see [spec/threat-model.md](../spec/threat-model.md)):
 
 | ID | Adversary Profile | Primary Threat | Kleion Defense |
 |---|---|---|---|
@@ -102,7 +102,7 @@ Kleion V1 defends against five adversary classes (see [spec/threat-model.md](../
 | **A2** | **Single-Factor Compromise** (Tier 2: password **OR** second factor only) | Bypassing second factor, downgrading Tier 2 → Tier 1, decrypting future items after password change/revocation | `KEK = HKDF(K1 \|\| M)` cryptographic binding; `header_mac` locks `tier` & all `keyslots`; default `VK` rotation + `VACUUM` on password change, upgrade, revocation, or recovery. (Note: an enabled recovery key is a standalone equivalent credential; see §3.3.) |
 | **A3** | **Active File Tamperer** (MITM / untrusted cloud drive / malicious `.kl`) | Deleting/modifying rows or history, cross-item ciphertext swapping, blob reordering/truncation, forged KDF OOM DoS, SQLite trigger injection, multi-key collisions | Pre-KDF bounds check (`kdf_m ∈ [32 MiB, 1 GiB]`); `CommitSeal` (256-bit full CMT-4); `sqlite_master` allowlist + `EXCLUSIVE` lock; `header_mac` + `manifest_mac` verified on open and before every write transaction. |
 | **A4** | **Local Forensic Recovery** | Recovering deleted secrets or old keys from SQLite freelist pages, WAL logs, or memory | Enforced `journal_mode = DELETE` + `secure_delete = ON` + `VACUUM` (best-effort; see §3.3 for rollback journal & SSD wear-leveling limits); immediate `zeroize(K1, K2, KEK, K_rec, M)` after unlock; `ZeroizeOnDrop` on core keys and `SecretFieldValue`. |
-| **A5** | **Untrusted Sync Server (V2)** | Inspecting plaintext, forging writes, silently injecting members, dropping records | End-to-end encrypted single-item change stream, zero server key knowledge, signed membership chain, and `origin_vault_uuid` binding. |
+| **A5** | **Untrusted Sync Server** | Inspecting plaintext, forging writes, silently injecting members, dropping records | End-to-end encrypted single-item change stream, zero server key knowledge, signed membership chain, and `origin_vault_uuid` binding. |
 
 ### 3.3 Explicit Non-Goals & Known Limitations
 
@@ -169,7 +169,7 @@ Key architectural benefits:
 
 - **Minimal Session Key Footprint**: Immediately after unwrapping `VK` and passing both `header_mac` and `manifest_mac` checks, Kleion zeroes `K1, K2, KEK, K_rec, M`.
 - **O(items) Metadata-Only Rotation**: Master password changes rotate `VK` by default (re-wrapping only the 72-byte `wrapped_item_key` per row and `meta` without decrypting or rewriting item bodies or large attachments), ensuring old vault copies + old passwords cannot decrypt newly written items.
-- **Built for Item Sharing (V2)**: Binding item ciphertexts to `origin_vault_uuid` and independent `DEK`s allows future cross-vault sharing without re-encrypting items or history.
+- **Built for Item Sharing**: Binding item ciphertexts to `origin_vault_uuid` and independent `DEK`s allows future cross-vault sharing without re-encrypting items or history.
 
 ### 4.3 `WrapKey` & `CommitSeal` (256-Bit Full CMT-4)
 
@@ -320,16 +320,16 @@ All 14 adversarial test cases are covered by automated workspace tests (56/56 pa
 
 ---
 
-## 9. Protocol & Ecosystem Roadmap (V2/V3)
+## 9. Protocol & Ecosystem Roadmap
 
 ```mermaid
 flowchart LR
-    V1["V1 (Core Complete)<br/>• Suite 1 Crypto & Golden Vectors<br/>• Single-File .kl + Manifest<br/>• Tier 1/2 + Keyfile / YubiKey<br/>• KDBX3/4 Interop + kleion-cli"] --> V2["V2 (Zero-Knowledge Change-Stream Sync)<br/>• Item-Level Encrypted Change Stream<br/>• Optimistic Locking (base_revision)<br/>• Device Secret Key Hardening<br/>• Multi-User Item Sharing (pubkey-hpke)<br/>• Open Sync Protocol & Reference Server"]
-    V2 --> V3["V3 (Post-Quantum & Multi-Language Ecosystem)<br/>• Suite 2 Post-Quantum Hybrid KEM/Sig<br/>• Cross-Language Conformance Implementations<br/>• Mobile AutoFill Readiness (32 MiB Baseline)<br/>• Independent Third-Party Security Audit"]
+    CORE["Core Foundation (Implemented)<br/>• Suite 1 Crypto & Golden Vectors<br/>• Single-File .kl + Manifest<br/>• Tier 1/2 + Keyfile / YubiKey<br/>• KDBX3/4 Interop + kleion/kl CLI"] --> SYNC["Zero-Knowledge Sync & Sharing (Planned)<br/>• Item-Level Encrypted Change Stream<br/>• Optimistic Locking (base_revision)<br/>• Device Secret Key Hardening<br/>• Multi-User Item Sharing (pubkey-hpke)<br/>• Open Sync Protocol & Reference Server"]
+    SYNC --> FUTURE["Post-Quantum & Ecosystem (Future)<br/>• Suite 2 Post-Quantum Hybrid KEM/Sig<br/>• Cross-Language Conformance Implementations<br/>• Mobile AutoFill Readiness (32 MiB Baseline)<br/>• Independent Third-Party Security Audit"]
 ```
 
-- **Device Secret Key in V2**: Intentionally omitted from V1 offline vaults to keep offline recovery simple; introduced in V2 remote/self-hosted sync to harden remote ciphertexts against offline cracking even under weak master passwords.
-- **Constrained-Memory Readiness**: Setting the V1 Argon2id lower bound to `32 MiB` ensures the exact same `.kl` container remains directly unlockable inside memory-constrained environments such as iOS AutoFill Extensions (30–60 MiB cap).
+- **Device Secret Key**: Intentionally omitted from pure offline vaults to keep offline recovery simple; introduced in remote/self-hosted sync mode to harden remote ciphertexts against offline cracking even under weak master passwords.
+- **Constrained-Memory Readiness**: Setting the Argon2id lower bound to `32 MiB` ensures the exact same `.kl` container remains directly unlockable inside memory-constrained environments such as iOS AutoFill Extensions (30–60 MiB cap).
 
 ---
 

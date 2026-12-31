@@ -35,7 +35,6 @@ Kleion is a local-first, zero-knowledge, open-source offline password vault engi
 docs/
   whitepaper-en.md        Kleion Security & Architecture Whitepaper (English)
   whitepaper.md           Kleion 安全与架构白皮书（简体中文）
-  design-v1.md            V1 architecture design & engineering notes
 spec/
   threat-model.md         Threat model and explicit security boundaries
   format.md               Byte-level container format & cryptographic specification
