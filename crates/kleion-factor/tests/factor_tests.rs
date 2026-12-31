@@ -145,7 +145,7 @@ fn keyfile_provider_exclusive_create_reject_overwrite_and_bad_files() {
 #[test]
 fn end_to_end_tier2_vault_with_keyfile_fido2_and_yubikey_providers() {
     let dir = tempdir().unwrap();
-    let vault_path = dir.path().join("multi.kleion");
+    let vault_path = dir.path().join("multi.kl");
     let kf_path = dir.path().join("backup.keyfile");
 
     let kf = KeyfileProvider::generate_to_path(&kf_path).unwrap();

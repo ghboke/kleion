@@ -17,8 +17,8 @@ use tempfile::tempdir;
 #[test]
 fn kdbx4_export_verify_and_lossless_reimport_roundtrip() {
     let dir = tempdir().unwrap();
-    let src_path = dir.path().join("source.kleion");
-    let dst_path = dir.path().join("reimported.kleion");
+    let src_path = dir.path().join("source.kl");
+    let dst_path = dir.path().join("reimported.kl");
     let kdbx_path = dir.path().join("exported.kdbx");
 
     // 1. Build a rich source Kleion with nested folders, secrets, custom fields,
@@ -234,8 +234,8 @@ fn kdbx4_export_verify_and_lossless_reimport_roundtrip() {
 #[test]
 fn kdbx4_password_plus_keyfile_in_memory_roundtrip() {
     let dir = tempdir().unwrap();
-    let src_path = dir.path().join("kf_src.kleion");
-    let dst_path = dir.path().join("kf_dst.kleion");
+    let src_path = dir.path().join("kf_src.kl");
+    let dst_path = dir.path().join("kf_dst.kl");
 
     let (mut src, _) = Vault::create_tier1(
         &src_path,
@@ -282,7 +282,7 @@ fn kdbx_recycle_bin_skip_custom_collision_and_batch_import() {
     let dir = tempdir().unwrap();
 
     // 1. Verify custom field name collision ("Password") does not overwrite primary Password
-    let col_path = dir.path().join("collision.kleion");
+    let col_path = dir.path().join("collision.kl");
     let (mut src, _) = Vault::create_tier1(
         &col_path,
         b"pw",
@@ -348,7 +348,7 @@ fn kdbx_recycle_bin_skip_custom_collision_and_batch_import() {
         .save(&mut bulk_bytes, DatabaseKey::new().with_password("bulk"))
         .unwrap();
 
-    let dst_skip_path = dir.path().join("bulk_skip.kleion");
+    let dst_skip_path = dir.path().join("bulk_skip.kl");
     let (mut dst_skip, _) = Vault::create_tier1(
         &dst_skip_path,
         b"pw",
@@ -371,7 +371,7 @@ fn kdbx_recycle_bin_skip_custom_collision_and_batch_import() {
     dst_skip.verify_integrity().unwrap();
 
     // With skip_recycle_bin = false, all 51 entries are imported
-    let dst_all_path = dir.path().join("bulk_all.kleion");
+    let dst_all_path = dir.path().join("bulk_all.kl");
     let (mut dst_all, _) = Vault::create_tier1(
         &dst_all_path,
         b"pw",

@@ -38,9 +38,9 @@ pub struct AuthArgs {
 
 #[derive(Subcommand, Debug)]
 enum Command {
-    /// Create a new `.kleion` vault (Tier 1 or Tier 2 with keyfile).
+    /// Create a new `.kl` vault (Tier 1 or Tier 2 with keyfile).
     Init {
-        /// Destination `.kleion` path.
+        /// Destination `.kl` path.
         vault: PathBuf,
         /// Vault display name.
         #[arg(long, default_value = "Default")]

@@ -34,7 +34,7 @@
 - **现代密码套件（Suite 1）**：采用 `Argon2id` + `HKDF-SHA256` 严格域分离 + `XChaCha20-Poly1305` + Encrypt-then-Commit **256 位完整 CMT-4 密钥承诺**（128 位抗碰撞，同时绑定密钥、nonce、AAD 与密文/明文）+ `HMAC-SHA256` + RFC 8949 确定性 CBOR（`dCBOR`）。
 - **每条目独立随机密钥**：每条记录与每次历史修订均拥有独立的 256 位随机 `DEK`，支持毫秒级轻量化库密钥（`VK`）轮换（修改主密码、升档、吊销因子时默认触发），天然适配下一代单条目增量同步与单条共享。
 - **密码学强制第二因子**：第二档解锁将 48 字节高熵 `.klkey`、YubiKey `HMAC-SHA1` 或 FIDO2 `hmac-secret` 输出**直接注入 `KEK` 派生链**，并由 `header_mac` 锁死策略，杜绝 UI 级绕过或静默降级（注：若启用了应急恢复码，恢复码作为单独高熵应急凭据与“主密码 + 第二因子”等价，须离线妥善保管）。
-- **单文件防篡改 SQLite 容器（`.kleion`）**：通过 `application_id = 0x4B4C4F4E`、`journal_mode = DELETE`、`secure_delete = ON`、`locking_mode = EXCLUSIVE`、`trusted_schema = OFF` 与 `sqlite_master` 白名单保持单文件防篡改与尽力而为的磁盘清理，并借由逐行 `row_digest` + 分表域 `root_hash` + `manifest_mac`（以及每次写事务前复核）检测任何静默删除、替换、重排或截断。
+- **单文件防篡改 SQLite 容器（`.kl`）**：通过 `application_id = 0x4B4C4F4E`、`journal_mode = DELETE`、`secure_delete = ON`、`locking_mode = EXCLUSIVE`、`trusted_schema = OFF` 与 `sqlite_master` 白名单保持单文件防篡改与尽力而为的磁盘清理，并借由逐行 `row_digest` + 分表域 `root_hash` + `manifest_mac`（以及每次写事务前复核）检测任何静默删除、替换、重排或截断。
 - **可独立复算的安全承诺**：全部开源核心 crate（`kleion-crypto`、`kleion-vault`、`kleion-factor`、`kleion-kdbx`、`kleion-cli`）启用 `#![forbid(unsafe_code)]`（桌面端 `kleion-desktop` 仅在隔离的 Win32 窗口/剪贴板 FFI 模块允许受审计的 `unsafe`），配套确定性 JSON 黄金测试向量与零第三方依赖的独立 Python 复算脚本，消除循环自证盲区。
 
 ---
@@ -75,7 +75,7 @@ flowchart TB
             APP["调用层（仅在解锁期持有明文，绝不自实现加密）"]
             subgraph CORE["Apache-2.0 开源核心边界（外部安全审计覆盖范围）"]
                 CRYPTO["kleion-crypto: Argon2id / HKDF / WrapKey / CommitAEAD / dCBOR"]
-                VAULT["kleion-vault: .kleion 容器 / Manifest 全量校验 / DEK 轮换"]
+                VAULT["kleion-vault: .kl 容器 / Manifest 全量校验 / DEK 轮换"]
                 FACTOR["kleion-factor: Keyfile / YubiKey HID / FIDO2 抽象"]
                 KDBX["kleion-kdbx: KDBX3 & KDBX4 互操作"]
             end
@@ -84,7 +84,7 @@ flowchart TB
     end
 
     subgraph UNTRUSTED["不可信存储与传输边界"]
-        DISK["本地磁盘 .kleion / U 盘 / 网盘副本"]
+        DISK["本地磁盘 .kl / U 盘 / 网盘副本"]
         SERVER["V2 不可信自托管同步服务端（仅见密文与签名链）"]
     end
 
@@ -108,12 +108,12 @@ Kleion V1 明确面向以下五类攻击者建模（详参见 [spec/threat-model
 
 安全白皮书的价值不仅在于说明“能防什么”，更在于诚实界定“不能防什么”：
 
-1. **SQLite 结构元数据可见性**：为了实现条目级独立加密与未来单条流增量同步，`.kleion` 静态文件持有者可观察到条目总数、历史版本数、附件块数、256B 填充桶大小以及明文 `keyslots.label` 与 FIDO2 `rp_id`。**用户切勿在槽位标签中填写敏感信息。**
-2. **纯离线整文件回滚**：若攻击者将整个 `.kleion` 静默替换为一周前的合法旧副本，单靠文件自身无法感知时间倒流。缓解建议：客户端将最新 `(vault_uuid, version_counter)` 持久化于操作系统密钥库，解锁时若发现计数器回退则触发强告警。
+1. **SQLite 结构元数据可见性**：为了实现条目级独立加密与未来单条流增量同步，`.kl` 静态文件持有者可观察到条目总数、历史版本数、附件块数、256B 填充桶大小以及明文 `keyslots.label` 与 FIDO2 `rp_id`。**用户切勿在槽位标签中填写敏感信息。**
+2. **纯离线整文件回滚**：若攻击者将整个 `.kl` 静默替换为一周前的合法旧副本，单靠文件自身无法感知时间倒流。缓解建议：客户端将最新 `(vault_uuid, version_counter)` 持久化于操作系统密钥库，解锁时若发现计数器回退则触发强告警。
 3. **历史已暴露明文无法事后撤回**：轮换 `VK` 或吊销硬件因子可彻底阻断旧凭证解密**未来新增或修改**的数据，但无法收回攻击者此前已成功解密的历史密码；事后根治仍需轮换受影响站点的账号密码。
 4. **已沦陷操作系统边界**：当设备处于已解锁状态且本机存在同权限恶意进程、内核 Rootkit 或硬件键盘记录器时，纯密码学无法阻止内存读取。核心库通过最小密钥持有窗口与即时 `zeroize` 缩小暴露面，上层应用可结合超时自动锁库与剪贴板清零做纵深缓解，但不改变此基础边界。
 5. **YubiKey `HMAC-SHA1` 熵说明**：YubiKey 挑战-响应输出为 20 字节（160 位熵），在可预见算力下仍具极强抗离线爆破能力，但低于 FIDO2 `hmac-secret`（256 位熵）；条件满足时优先推荐 FIDO2 `hmac-secret` 或 48B 高熵 `.klkey`。
-6. **应急恢复码等价边界**：恢复码设计为脱离主密码与第二因子的独立应急解救手段（直接包裹 `VK`），因此在第二档库中，若用户选择启用恢复码，**恢复码本身单独等价于“主密码 + 第二因子”**；务必将其离线打印或存放于与 `.kleion` 完全分离的物理介质，切勿与 `.kleion` 放在同一云盘目录。
+6. **应急恢复码等价边界**：恢复码设计为脱离主密码与第二因子的独立应急解救手段（直接包裹 `VK`），因此在第二档库中，若用户选择启用恢复码，**恢复码本身单独等价于“主密码 + 第二因子”**；务必将其离线打印或存放于与 `.kl` 完全分离的物理介质，切勿与 `.kl` 放在同一云盘目录。
 7. **磁盘取证与 SSD 物理边界**：`PRAGMA secure_delete = ON` 与 `VACUUM` 属于尽力而为的应用层清理——在 `journal_mode = DELETE` 下，事务提交期间 SQLite 会将旧页写入临时 `-journal` 后删除（而非覆写），且现代 SSD 的磨损均衡（Wear Leveling）和文件系统日志均可能保留历史物理扇区。对有高强度本地物理取证防护需求的用户，强烈建议同时开启操作系统全盘加密（BitLocker / FileVault / LUKS）；同时修改主密码默认轮换 `VK`，使残留的旧密码槽无法解密改密后的新数据。
 8. **逻辑删除与历史修订留存**：删除条目时，主表 `items` 写入已清空敏感载荷的逻辑墓碑，但此前修订的加密记录仍保留在 `history` 表中以支持回收站恢复与审计回溯，直至用户显式执行 `purge_deleted`（或“清空回收站”）+ `VACUUM` 才从库内物理清除。
 
@@ -250,7 +250,7 @@ Kleion 允许用户在“极简离线便携”与“强抗窃库双因子”之�
 
 ### 6.1 单文件 SQLite 安全配置
 
-`.kleion` 采用单一 SQLite 数据库文件，打开与创建时强制执行以下 PRAGMA 纪律：
+`.kl` 采用单一 SQLite 数据库文件，打开与创建时强制执行以下 PRAGMA 纪律：
 
 ```sql
 PRAGMA application_id = 1129729108; -- 0x4B4C4F4E ("KLON")
@@ -330,11 +330,11 @@ flowchart LR
 
 Kleion 认为“容易迁入、更要透明迁出”是建立用户信任的基石。`kleion-kdbx` 模块原生支持 KeePass `KDBX3` / `KDBX4` 双向互操作：
 
-- **无损导入（KDBX3 / KDBX4 → `.kleion`）**：
+- **无损导入（KDBX3 / KDBX4 → `.kl`）**：
   - 单事务批量写入（`create_items_batch`），保留完整嵌套目录树；
   - 默认自动跳过 KeePass 回收站（可由 `ImportOptions` 配置）；
   - 未映射字段完整存入 `custom`，遇到与标准字段同名的自定义键时自动安全重命名为 `custom_<name>`，零静默覆盖。
-- **诚实导出（`.kleion` → KDBX4）**：
+- **诚实导出（`.kl` → KDBX4）**：
   - 导出同时返回结构化 **`ExportReport`（不可表达差异报告）**，明确列出因 KDBX4 语义限制而无法完整表达的条目与属性（例如：逻辑删除墓碑、Passkey 强类型降级、历史修订与分块附件差异），绝不让用户在不知情下丢失信息。
 
 ---
@@ -343,12 +343,12 @@ Kleion 认为“容易迁入、更要透明迁出”是建立用户信任的基�
 
 ```mermaid
 flowchart LR
-    V1["V1（核心已完成）<br/>• Suite 1 密码学与黄金向量<br/>• 单文件 .kleion + Manifest<br/>• Tier 1/2 + Keyfile/YubiKey<br/>• KDBX3/4 互操作 + kleion-cli"] --> V2["V2（零知识单条流同步）<br/>• 单条目加密变更流同步<br/>• 乐观锁冲突检测 (base_revision)<br/>• Device Secret Key 防远程离线爆破<br/>• 多用户单条共享 (pubkey-hpke)<br/>• 自托管开源同步协议与参考服务端"]
+    V1["V1（核心已完成）<br/>• Suite 1 密码学与黄金向量<br/>• 单文件 .kl + Manifest<br/>• Tier 1/2 + Keyfile/YubiKey<br/>• KDBX3/4 互操作 + kleion-cli"] --> V2["V2（零知识单条流同步）<br/>• 单条目加密变更流同步<br/>• 乐观锁冲突检测 (base_revision)<br/>• Device Secret Key 防远程离线爆破<br/>• 多用户单条共享 (pubkey-hpke)<br/>• 自托管开源同步协议与参考服务端"]
     V2 --> V3["V3（前向抗量子与多语言生态）<br/>• Suite 2 后量子混合 KEM/签名升级<br/>• 跨语言兼容实现与标准一致性测试<br/>• 移动端 AutoFill 兼容 (32 MiB 基线)<br/>• 第三方独立密码学安全审计报告"]
 ```
 
 - **V2 设备密钥（Device Secret Key）定位**：V1 聚焦本地离线库，不强制引入额外云端设备密钥以降低离线心智负担；进入 V2 远程/自托管同步阶段后，将引入高熵设备密钥参与远程密文保护，即使在较弱主密码下也能显著提高离线爆破门槛。
-- **低内存环境前瞻兼容**：V1 将 Argon2id 硬下限设定为 `32 MiB`（而非仅面向高配环境的 `256 MiB`），正是为了确保同一个 `.kleion` 密码库未来在内存受限环境（如 iOS AutoFill Extension 的 30–60 MiB 限制）下依然能够直接解锁。
+- **低内存环境前瞻兼容**：V1 将 Argon2id 硬下限设定为 `32 MiB`（而非仅面向高配环境的 `256 MiB`），正是为了确保同一个 `.kl` 密码库未来在内存受限环境（如 iOS AutoFill Extension 的 30–60 MiB 限制）下依然能够直接解锁。
 
 ---
 

@@ -1280,7 +1280,7 @@ mod tests {
     #[test]
     fn restore_deleted_item_recovers_payload_and_preserves_integrity() {
         let dir = tempdir().unwrap();
-        let path = dir.path().join("restore.kleion");
+        let path = dir.path().join("restore.kl");
         let kdf = KdfParams {
             m_cost: 32 * 1024,
             t_cost: 2,

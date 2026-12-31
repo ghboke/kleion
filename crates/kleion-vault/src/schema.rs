@@ -91,7 +91,7 @@ CREATE TABLE local_sync_state (
 );
 "#;
 
-/// Allowed non-internal SQLite table names in v1 `.kleion` files.
+/// Allowed non-internal SQLite table names in v1 `.kl` files.
 const ALLOWED_TABLES: &[&str] = &[
     "header",
     "keyslots",
@@ -122,7 +122,7 @@ pub(crate) fn verify_and_configure_database(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Verify an existing `.kleion` file opened in read-only mode (no write locks acquired).
+/// Verify an existing `.kl` file opened in read-only mode (no write locks acquired).
 pub(crate) fn verify_readonly_database(conn: &Connection) -> Result<()> {
     apply_defensive_pragmas(conn)?;
 

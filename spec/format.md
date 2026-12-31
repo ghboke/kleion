@@ -24,7 +24,7 @@
 
 | 常量 | 值 | 说明 |
 |---|---|---|
-| SQLite `application_id` | `0x4B4C4F4E`（ASCII `"KLON"`） | 快速识别 `.kleion` 文件 |
+| SQLite `application_id` | `0x4B4C4F4E`（ASCII `"KLON"`） | 快速识别 `.kl` 文件 |
 | SQLite `user_version` | `1` | 对应 `format_version = 1` |
 | `HEADER_MAGIC` | `43 56 41 55 4C 54 00 01`（`b"KLEION\x00\x01"`） | 8 字节文件头魔数 |
 | `KEYFILE_MAGIC` | `43 56 4B 45 59 00 01 00`（`b"KLKEY\x00\x01\x00"`） | 8 字节密钥文件魔数 |
@@ -274,10 +274,10 @@ PlainFrame = u32_be(len(cbor_bytes)) || cbor_bytes || 0x00 * pad_len
 
 ---
 
-## 6. SQLite 表结构（`.kleion`）
+## 6. SQLite 表结构（`.kl`）
 
 ### 6.1 必需 PRAGMA
-打开和创建 `.kleion` 时必须执行：
+打开和创建 `.kl` 时必须执行：
 ```sql
 PRAGMA application_id = 1129729108; -- 0x4B4C4F4E ("KLON")
 PRAGMA user_version = 1;

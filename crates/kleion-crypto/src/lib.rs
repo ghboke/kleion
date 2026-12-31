@@ -17,7 +17,7 @@ use subtle::ConstantTimeEq;
 use thiserror::Error;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Format version for `.kleion` v1.
+/// Format version for `.kl` v1.
 pub const FORMAT_VERSION: u16 = 1;
 /// Cipher suite identifier for Suite 1.
 pub const SUITE_ID: u16 = 1;

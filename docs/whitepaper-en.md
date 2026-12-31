@@ -34,7 +34,7 @@ Modern digital identity is concentrated inside passwords, TOTP seeds, Passkeys, 
 - **Modern Cipher Suite (Suite 1)**: `Argon2id` + strictly domain-separated `HKDF-SHA256` + `XChaCha20-Poly1305` + Encrypt-then-Commit **256-bit full CMT-4 key commitment** (128-bit collision resistance binding key, nonce, AAD, and ciphertext/plaintext) + `HMAC-SHA256` + RFC 8949 Deterministic CBOR (`dCBOR`).
 - **Per-Item Independent Random Keys**: Every item and every historical revision receives its own fresh 256-bit random `DEK`, enabling fast lightweight Vault Key (`VK`) rotation (triggered by default on password change, upgrade, and factor revocation) and paving the way for item-granular sync and per-item sharing.
 - **Cryptographically Enforced Second Factor**: Tier 2 unlock mathematically binds a 48-byte high-entropy `.klkey`, YubiKey `HMAC-SHA1`, or FIDO2 `hmac-secret` output directly into `KEK` derivation, while `header_mac` locks the policy against silent downgrade or UI bypass (note: when an emergency recovery key is enabled, it acts as a standalone high-entropy credential equivalent to password + second factor and must be stored offline separately).
-- **Tamper-Evident Single-File SQLite Container (`.kleion`)**: Enforces `application_id = 0x4B4C4F4E`, `journal_mode = DELETE`, `secure_delete = ON`, `locking_mode = EXCLUSIVE`, `trusted_schema = OFF`, and a `sqlite_master` allowlist, backed by per-row `row_digest`, per-table domain `root_hash`, and `manifest_mac` (re-verified before every write transaction) to detect silent deletion, swapping, reordering, or truncation.
+- **Tamper-Evident Single-File SQLite Container (`.kl`)**: Enforces `application_id = 0x4B4C4F4E`, `journal_mode = DELETE`, `secure_delete = ON`, `locking_mode = EXCLUSIVE`, `trusted_schema = OFF`, and a `sqlite_master` allowlist, backed by per-row `row_digest`, per-table domain `root_hash`, and `manifest_mac` (re-verified before every write transaction) to detect silent deletion, swapping, reordering, or truncation.
 - **Independently Verifiable Security**: `#![forbid(unsafe_code)]` across all open-source core crates (`kleion-crypto`, `kleion-vault`, `kleion-factor`, `kleion-kdbx`, `kleion-cli`; `kleion-desktop` uses `#![deny(unsafe_code)]` with an isolated audited Win32 FFI module), deterministic JSON golden test vectors, and a zero-dependency standalone Python verifier.
 
 ---
@@ -75,7 +75,7 @@ flowchart TB
             APP["Caller Layer (holds decrypted data only while unlocked; zero custom crypto)"]
             subgraph CORE["Apache-2.0 Open-Source Core Boundary (External Audit Scope)"]
                 CRYPTO["kleion-crypto: Argon2id / HKDF / WrapKey / CommitAEAD / dCBOR"]
-                VAULT["kleion-vault: .kleion Container / Full Manifest Verification / VK Rotation"]
+                VAULT["kleion-vault: .kl Container / Full Manifest Verification / VK Rotation"]
                 FACTOR["kleion-factor: Keyfile / YubiKey HID / FIDO2 Abstraction"]
                 KDBX["kleion-kdbx: KDBX3 & KDBX4 Interop"]
             end
@@ -84,7 +84,7 @@ flowchart TB
     end
 
     subgraph UNTRUSTED["Untrusted Storage & Transport Boundary"]
-        DISK["Local Disk .kleion / USB Drives / Cloud Drive Copies"]
+        DISK["Local Disk .kl / USB Drives / Cloud Drive Copies"]
         SERVER["V2 Untrusted Self-Hosted Sync Server (Ciphertext & Signature Chain Only)"]
     end
 
@@ -100,18 +100,18 @@ Kleion V1 defends against five adversary classes (see [spec/threat-model.md](../
 |---|---|---|---|
 | **A1** | **Offline File Thief** (large-scale GPU/ASIC cracking rigs) | Offline master-password brute force, plaintext length inference | Per-vault 32B random salt + `Argon2id` (PC default 256 MiB / 3 iter / 4 lanes); 256B padded item frames; rejects arbitrary low-entropy files as keyfiles. |
 | **A2** | **Single-Factor Compromise** (Tier 2: password **OR** second factor only) | Bypassing second factor, downgrading Tier 2 → Tier 1, decrypting future items after password change/revocation | `KEK = HKDF(K1 \|\| M)` cryptographic binding; `header_mac` locks `tier` & all `keyslots`; default `VK` rotation + `VACUUM` on password change, upgrade, revocation, or recovery. (Note: an enabled recovery key is a standalone equivalent credential; see §3.3.) |
-| **A3** | **Active File Tamperer** (MITM / untrusted cloud drive / malicious `.kleion`) | Deleting/modifying rows or history, cross-item ciphertext swapping, blob reordering/truncation, forged KDF OOM DoS, SQLite trigger injection, multi-key collisions | Pre-KDF bounds check (`kdf_m ∈ [32 MiB, 1 GiB]`); `CommitSeal` (256-bit full CMT-4); `sqlite_master` allowlist + `EXCLUSIVE` lock; `header_mac` + `manifest_mac` verified on open and before every write transaction. |
+| **A3** | **Active File Tamperer** (MITM / untrusted cloud drive / malicious `.kl`) | Deleting/modifying rows or history, cross-item ciphertext swapping, blob reordering/truncation, forged KDF OOM DoS, SQLite trigger injection, multi-key collisions | Pre-KDF bounds check (`kdf_m ∈ [32 MiB, 1 GiB]`); `CommitSeal` (256-bit full CMT-4); `sqlite_master` allowlist + `EXCLUSIVE` lock; `header_mac` + `manifest_mac` verified on open and before every write transaction. |
 | **A4** | **Local Forensic Recovery** | Recovering deleted secrets or old keys from SQLite freelist pages, WAL logs, or memory | Enforced `journal_mode = DELETE` + `secure_delete = ON` + `VACUUM` (best-effort; see §3.3 for rollback journal & SSD wear-leveling limits); immediate `zeroize(K1, K2, KEK, K_rec, M)` after unlock; `ZeroizeOnDrop` on core keys and `SecretFieldValue`. |
 | **A5** | **Untrusted Sync Server (V2)** | Inspecting plaintext, forging writes, silently injecting members, dropping records | End-to-end encrypted single-item change stream, zero server key knowledge, signed membership chain, and `origin_vault_uuid` binding. |
 
 ### 3.3 Explicit Non-Goals & Known Limitations
 
-1. **SQLite Structural Metadata Visibility**: To support per-item encryption and single-item change-stream sync, a holder of the `.kleion` file can observe total item count, history count, attachment chunk counts, 256-byte padded bucket sizes, and plaintext `keyslots.label` / FIDO2 `rp_id`. **Users must not store sensitive data in slot labels.**
-2. **Offline Whole-File Rollback**: If an attacker replaces the entire `.kleion` file with a legitimate backup from last week, the file alone cannot detect rollback. Recommended mitigation: clients persist the latest `(vault_uuid, version_counter)` in the OS keychain and raise a high-severity warning on counter regression.
+1. **SQLite Structural Metadata Visibility**: To support per-item encryption and single-item change-stream sync, a holder of the `.kl` file can observe total item count, history count, attachment chunk counts, 256-byte padded bucket sizes, and plaintext `keyslots.label` / FIDO2 `rp_id`. **Users must not store sensitive data in slot labels.**
+2. **Offline Whole-File Rollback**: If an attacker replaces the entire `.kl` file with a legitimate backup from last week, the file alone cannot detect rollback. Recommended mitigation: clients persist the latest `(vault_uuid, version_counter)` in the OS keychain and raise a high-severity warning on counter regression.
 3. **No Retroactive Recall of Previously Exposed Secrets**: Rotating `VK` or revoking a compromised hardware key prevents decryption of **future** additions and edits, but cannot undo disclosure of secrets an attacker already decrypted from an earlier copy; rotating affected account passwords remains essential.
 4. **Compromised Host OS**: While a vault is unlocked on a machine infected with same-privilege malware, kernel rootkits, or hardware keyloggers, cryptography cannot protect in-memory plaintext. The core minimizes exposure through immediate key zeroization, and host applications can add defense-in-depth (short unlock windows, idle auto-lock, clipboard hygiene) without altering this fundamental boundary.
 5. **YubiKey `HMAC-SHA1` Entropy**: YubiKey challenge-response outputs 20 bytes (160 bits of entropy)—still overwhelmingly resistant to offline brute force, though lower than FIDO2 `hmac-secret` (256 bits). FIDO2 `hmac-secret` or a 48B `.klkey` is recommended where supported.
-6. **Recovery Key Equivalence**: An optional Bech32m recovery key directly wraps `VK` so a vault can be rescued offline without master password or second factors. In Tier 2 vaults, **the recovery key alone is equivalent to password + second factor** and must be stored offline separately from `.kleion` and `.klkey`.
+6. **Recovery Key Equivalence**: An optional Bech32m recovery key directly wraps `VK` so a vault can be rescued offline without master password or second factors. In Tier 2 vaults, **the recovery key alone is equivalent to password + second factor** and must be stored offline separately from `.kl` and `.klkey`.
 7. **Forensic & SSD Physical Limits**: `PRAGMA secure_delete = ON` and `VACUUM` are best-effort application-level mitigations—under `journal_mode = DELETE`, SQLite writes pre-image pages to a temporary `-journal` file and unlinks it without overwriting, and modern SSD wear leveling can retain old physical sectors. Pair with OS full-disk encryption (BitLocker / FileVault / LUKS) when physical disk forensics are in scope.
 8. **Logical Deletion & History Retention**: Deleting an item writes a scrubbed tombstone in `items` while preserving the pre-delete encrypted revision in `history` for trash recovery until the user explicitly runs `purge_deleted` + `VACUUM`.
 
@@ -236,7 +236,7 @@ Upgrading Tier 1 → Tier 2, revoking a lost hardware factor, or unlocking via r
 
 ### 6.1 Single-File SQLite Discipline
 
-Every `.kleion` open/create enforces:
+Every `.kl` open/create enforces:
 
 ```sql
 PRAGMA application_id = 1129729108; -- 0x4B4C4F4E ("KLON")
@@ -315,8 +315,8 @@ All 14 adversarial test cases are covered by automated workspace tests (56/56 pa
 
 `kleion-kdbx` delivers transparent bidirectional interoperability with KeePass `KDBX3` and `KDBX4`:
 
-- **Lossless Import (KDBX3 / KDBX4 → `.kleion`)**: Single-transaction batch creation (`create_items_batch`), full nested folder preservation, default Recycle Bin skipping (`ImportOptions`), and collision-safe custom field mapping (`custom_<name>`).
-- **Transparent Export (`.kleion` → KDBX4)**: Produces a structured **`ExportReport`** explicitly enumerating every unrepresentable construct (logical tombstones, strongly-typed Passkey downgrade, history/attachment nuances) so users never experience silent data loss.
+- **Lossless Import (KDBX3 / KDBX4 → `.kl`)**: Single-transaction batch creation (`create_items_batch`), full nested folder preservation, default Recycle Bin skipping (`ImportOptions`), and collision-safe custom field mapping (`custom_<name>`).
+- **Transparent Export (`.kl` → KDBX4)**: Produces a structured **`ExportReport`** explicitly enumerating every unrepresentable construct (logical tombstones, strongly-typed Passkey downgrade, history/attachment nuances) so users never experience silent data loss.
 
 ---
 
@@ -324,12 +324,12 @@ All 14 adversarial test cases are covered by automated workspace tests (56/56 pa
 
 ```mermaid
 flowchart LR
-    V1["V1 (Core Complete)<br/>• Suite 1 Crypto & Golden Vectors<br/>• Single-File .kleion + Manifest<br/>• Tier 1/2 + Keyfile / YubiKey<br/>• KDBX3/4 Interop + kleion-cli"] --> V2["V2 (Zero-Knowledge Change-Stream Sync)<br/>• Item-Level Encrypted Change Stream<br/>• Optimistic Locking (base_revision)<br/>• Device Secret Key Hardening<br/>• Multi-User Item Sharing (pubkey-hpke)<br/>• Open Sync Protocol & Reference Server"]
+    V1["V1 (Core Complete)<br/>• Suite 1 Crypto & Golden Vectors<br/>• Single-File .kl + Manifest<br/>• Tier 1/2 + Keyfile / YubiKey<br/>• KDBX3/4 Interop + kleion-cli"] --> V2["V2 (Zero-Knowledge Change-Stream Sync)<br/>• Item-Level Encrypted Change Stream<br/>• Optimistic Locking (base_revision)<br/>• Device Secret Key Hardening<br/>• Multi-User Item Sharing (pubkey-hpke)<br/>• Open Sync Protocol & Reference Server"]
     V2 --> V3["V3 (Post-Quantum & Multi-Language Ecosystem)<br/>• Suite 2 Post-Quantum Hybrid KEM/Sig<br/>• Cross-Language Conformance Implementations<br/>• Mobile AutoFill Readiness (32 MiB Baseline)<br/>• Independent Third-Party Security Audit"]
 ```
 
 - **Device Secret Key in V2**: Intentionally omitted from V1 offline vaults to keep offline recovery simple; introduced in V2 remote/self-hosted sync to harden remote ciphertexts against offline cracking even under weak master passwords.
-- **Constrained-Memory Readiness**: Setting the V1 Argon2id lower bound to `32 MiB` ensures the exact same `.kleion` container remains directly unlockable inside memory-constrained environments such as iOS AutoFill Extensions (30–60 MiB cap).
+- **Constrained-Memory Readiness**: Setting the V1 Argon2id lower bound to `32 MiB` ensures the exact same `.kl` container remains directly unlockable inside memory-constrained environments such as iOS AutoFill Extensions (30–60 MiB cap).
 
 ---
 

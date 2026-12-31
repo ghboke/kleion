@@ -337,7 +337,7 @@ impl Drop for TempFileGuard {
     }
 }
 
-/// Enumerate all distinct `blob_uuid`s present in a `.kleion` file's `blobs` table.
+/// Enumerate all distinct `blob_uuid`s present in a `.kl` file's `blobs` table.
 pub fn list_blob_uuids_from_file(path: &Path) -> Result<Vec<BlobUuid>> {
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     let mut stmt = conn.prepare("SELECT DISTINCT blob_uuid FROM blobs ORDER BY blob_uuid ASC")?;
@@ -535,7 +535,7 @@ pub fn import_blob_package_into_file(path: &Path, package: &[u8]) -> Result<Blob
 }
 
 /// Produce a lightweight copy of `path` with the `blobs` table emptied and `VACUUM`ed
-/// for split-blobs cloud upload, leaving the local `.kleion` file untouched.
+/// for split-blobs cloud upload, leaving the local `.kl` file untouched.
 pub fn build_stripped_vault_bytes(path: &Path) -> Result<Vec<u8>> {
     if list_blob_uuids_from_file(path)?.is_empty() {
         return std::fs::read(path)
@@ -544,7 +544,7 @@ pub fn build_stripped_vault_bytes(path: &Path) -> Result<Vec<u8>> {
     let rand_suffix = random_bytes::<8>()?;
     let hex_suffix: String = rand_suffix.iter().map(|b| format!("{b:02x}")).collect();
     let tmp_path = std::env::temp_dir().join(format!(
-        "kleion-strip-{}-{hex_suffix}.kleion",
+        "kleion-strip-{}-{hex_suffix}.kl",
         std::process::id()
     ));
     let _guard = TempFileGuard(tmp_path.clone());
@@ -558,11 +558,11 @@ pub fn build_stripped_vault_bytes(path: &Path) -> Result<Vec<u8>> {
         .map_err(|_| VaultError::InvalidFormat("failed to read stripped vault copy"))
 }
 
-/// Check whether a `.kleion` file's current `items`/`history`/`blobs`/`meta` rows
+/// Check whether a `.kl` file's current `items`/`history`/`blobs`/`meta` rows
 /// already match its stored `manifest.root_hash` (without needing the master password).
 ///
 /// Used during cloud pull to avoid probing/importing split `.cvblob` files when the
-/// pulled `.kleion` is already self-contained.
+/// pulled `.kl` is already self-contained.
 pub fn file_manifest_root_matches(path: &Path) -> Result<bool> {
     let conn = Connection::open_with_flags(
         path,
@@ -581,7 +581,7 @@ mod tests {
     #[test]
     fn split_blob_package_is_deterministic_and_stripped_vault_rehydrates_cleanly() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("split.kleion");
+        let path = dir.path().join("split.kl");
         let meta = VaultMeta::new("Split Vault", 1_700_000_000_000);
         let (mut vault, _) =
             Vault::create_tier1(&path, b"pw", KdfParams::minimum(), &meta, false).unwrap();
@@ -615,7 +615,7 @@ mod tests {
         );
 
         // Rehydrating stripped copy + importing CVBLOB01 restores full vault + manifest integrity.
-        let restored_path = dir.path().join("restored.kleion");
+        let restored_path = dir.path().join("restored.kl");
         std::fs::write(&restored_path, &stripped).unwrap();
         assert!(file_manifest_root_matches(&path).unwrap());
         assert!(!file_manifest_root_matches(&restored_path).unwrap());

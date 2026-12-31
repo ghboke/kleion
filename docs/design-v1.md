@@ -108,11 +108,11 @@ VK  = AEAD_Open(KEK, N, AAD_pw, wrapped_vk)                               [32B �
 
 ## 8. 文件格式
 
-单个 SQLite 文件，扩展名暂定 `.kleion`（使用 SQLite 原生 `PRAGMA application_id` 标识文件类型）。
+单个 SQLite 文件，扩展名暂定 `.kl`（使用 SQLite 原生 `PRAGMA application_id` 标识文件类型）。
 
 SQLite 安全与单文件约束：
 
-- 默认使用 `PRAGMA journal_mode = DELETE`，确保提交后始终为单一 `.kleion` 文件，避免 `-wal`/`-shm` 伴生文件在手动备份或网盘同步时漏拷导致损坏。
+- 默认使用 `PRAGMA journal_mode = DELETE`，确保提交后始终为单一 `.kl` 文件，避免 `-wal`/`-shm` 伴生文件在手动备份或网盘同步时漏拷导致损坏。
 - 默认开启 `PRAGMA secure_delete = ON`，删除数据时覆写释放页；吊销密钥槽或清理历史后执行 `VACUUM` 清除空闲页残留。
 - 侧信道边界（在威胁模型中显式说明）：SQLite 结构会暴露条目总数、历史版本数和大致大小分布，这是换取单条加密和增量同步的权衡。
 

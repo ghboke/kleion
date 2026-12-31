@@ -34,7 +34,7 @@ cargo check -j 8 -p kleion-factor --features yubikey-hid
 - **No secret leakage**:
   - Never pass secrets via command-line arguments in `kleion-cli`; use hidden TTY prompts or `--password-stdin`.
   - Sensitive buffers must use `zeroize::Zeroizing` or `ZeroizeOnDrop`.
-- **Format / Crypto changes**: Any change affecting `.kleion` container layout, KDF/AEAD domain separation, or manifest MACs must update [spec/format.md](spec/format.md), [spec/test-vectors.md](spec/test-vectors.md), and `scripts/verify_vectors.py` accordingly.
+- **Format / Crypto changes**: Any change affecting `.kl` container layout, KDF/AEAD domain separation, or manifest MACs must update [spec/format.md](spec/format.md), [spec/test-vectors.md](spec/test-vectors.md), and `scripts/verify_vectors.py` accordingly.
 
 ## Licensing
 

@@ -26,7 +26,7 @@ fn run_cv(args: &[&str], stdin_data: &str) -> Output {
 #[test]
 fn cli_full_lifecycle_tier1_to_tier2_and_purge() {
     let dir = tempdir().unwrap();
-    let vault = dir.path().join("my.kleion");
+    let vault = dir.path().join("my.kl");
     let vault_s = vault.to_str().unwrap();
     let keyfile = dir.path().join("my.keyfile");
     let keyfile_s = keyfile.to_str().unwrap();
@@ -293,8 +293,8 @@ fn keyfile_gen_refuses_to_overwrite_existing() {
 #[test]
 fn cli_update_history_attach_export_blob_and_kdbx_roundtrip() {
     let dir = tempdir().unwrap();
-    let v1 = dir.path().join("v1.kleion");
-    let v2 = dir.path().join("v2.kleion");
+    let v1 = dir.path().join("v1.kl");
+    let v2 = dir.path().join("v2.kl");
     let kdbx = dir.path().join("backup.kdbx");
     let att_src = dir.path().join("cert.pem");
     let att_out = dir.path().join("cert_restored.pem");
@@ -466,7 +466,7 @@ fn cli_update_history_attach_export_blob_and_kdbx_roundtrip() {
 #[test]
 fn short_alias_kl_binary_matches_kleion_cli() {
     let dir = tempdir().unwrap();
-    let vault = dir.path().join("alias.kleion");
+    let vault = dir.path().join("alias.kl");
     let vault_s = vault.to_str().unwrap();
 
     let v_full = Command::new(env!("CARGO_BIN_EXE_kleion"))

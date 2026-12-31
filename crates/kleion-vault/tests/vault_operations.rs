@@ -15,7 +15,7 @@ use tempfile::tempdir;
 #[test]
 fn item_crud_unknown_fields_history_tombstone_and_purge() {
     let dir = tempdir().unwrap();
-    let path = dir.path().join("items.kleion");
+    let path = dir.path().join("items.kl");
     let meta = VaultMeta::new("ItemsTest", 1_700_000_000_000);
     let (mut vault, _) =
         Vault::create_tier1(&path, b"pw", KdfParams::minimum(), &meta, false).unwrap();
@@ -110,7 +110,7 @@ fn item_crud_unknown_fields_history_tombstone_and_purge() {
 #[test]
 fn blob_chunked_storage_boundaries_and_item_link() {
     let dir = tempdir().unwrap();
-    let path = dir.path().join("blobs.kleion");
+    let path = dir.path().join("blobs.kl");
     let meta = VaultMeta::new("BlobsTest", 1_700_000_000_000);
     let (mut vault, _) =
         Vault::create_tier1(&path, b"pw", KdfParams::minimum(), &meta, false).unwrap();
@@ -166,7 +166,7 @@ fn blob_chunked_storage_boundaries_and_item_link() {
 #[test]
 fn upgrade_tier1_to_tier2_and_revoke_factor_rotates_vk_without_reencrypting_body() {
     let dir = tempdir().unwrap();
-    let path = dir.path().join("rotate.kleion");
+    let path = dir.path().join("rotate.kl");
     let meta = VaultMeta::new("RotationVault", 1_700_000_000_000);
     let (mut vault, _) =
         Vault::create_tier1(&path, b"pw1", KdfParams::minimum(), &meta, true).unwrap();
@@ -325,7 +325,7 @@ fn n11_n12_n13_attacks_and_invalid_files() {
     let dir = tempdir().unwrap();
 
     // Invalid KdfParams must NOT leave a stray file on disk
-    let bad_kdf_path = dir.path().join("never_created.kleion");
+    let bad_kdf_path = dir.path().join("never_created.kl");
     let weak = KdfParams {
         m_cost: 1024,
         t_cost: 1,
@@ -349,7 +349,7 @@ fn n11_n12_n13_attacks_and_invalid_files() {
     ));
 
     // Create populated vault for N-11, N-12, N-13 tampering
-    let path = dir.path().join("attack.kleion");
+    let path = dir.path().join("attack.kl");
     let (mut vault, _) = Vault::create_tier1(
         &path,
         b"pw",
@@ -372,7 +372,7 @@ fn n11_n12_n13_attacks_and_invalid_files() {
     drop(vault);
 
     // N-13: tamper unencrypted column `items.base_revision` without updating row_digest
-    let path_n13 = dir.path().join("attack_n13.kleion");
+    let path_n13 = dir.path().join("attack_n13.kl");
     std::fs::copy(&path, &path_n13).unwrap();
     {
         let conn = Connection::open(&path_n13).unwrap();
@@ -385,7 +385,7 @@ fn n11_n12_n13_attacks_and_invalid_files() {
     ));
 
     // N-12: physically delete history row -> open fails manifest root_hash check
-    let path_n12_hist = dir.path().join("attack_n12_hist.kleion");
+    let path_n12_hist = dir.path().join("attack_n12_hist.kl");
     std::fs::copy(&path, &path_n12_hist).unwrap();
     {
         let conn = Connection::open(&path_n12_hist).unwrap();
@@ -398,7 +398,7 @@ fn n11_n12_n13_attacks_and_invalid_files() {
 
     // N-11 / N-12: while vault is open, EXCLUSIVE lock blocks external writes;
     // when closed and truncated offline, reopening rejects with IntegrityMismatch.
-    let path_n11 = dir.path().join("attack_n11.kleion");
+    let path_n11 = dir.path().join("attack_n11.kl");
     std::fs::copy(&path, &path_n11).unwrap();
     let reopened = Vault::open_tier1(&path_n11, b"pw").unwrap();
     {
@@ -431,7 +431,7 @@ fn n11_n12_n13_attacks_and_invalid_files() {
 #[test]
 fn hardening_blob_gc_readonly_open_reserved_keys_and_cbor_depth() {
     let dir = tempdir().unwrap();
-    let path = dir.path().join("hardening.kleion");
+    let path = dir.path().join("hardening.kl");
     let (mut vault, rec) = Vault::create_tier1(
         &path,
         b"pw",

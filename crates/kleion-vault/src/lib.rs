@@ -2,7 +2,7 @@
 
 //! Kleion SQLite vault container (`kleion-vault`).
 //!
-//! Manages `.kleion` single-file SQLite databases, keyslot persistence, vault metadata,
+//! Manages `.kl` single-file SQLite databases, keyslot persistence, vault metadata,
 //! manifest integrity verification, and local sync state (`spec/format.md`).
 
 pub mod blob;
@@ -123,7 +123,7 @@ pub struct KeyslotSummary {
     pub kdf_params: Option<KdfParams>,
 }
 
-/// Read-only pre-unlock summary of a `.kleion` file's header and keyslots.
+/// Read-only pre-unlock summary of a `.kl` file's header and keyslots.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VaultHeaderSummary {
     pub header: HeaderMeta,
@@ -156,7 +156,7 @@ impl VaultHeaderSummary {
     }
 }
 
-/// An unlocked `.kleion` SQLite vault handle.
+/// An unlocked `.kl` SQLite vault handle.
 ///
 /// Holds `UnlockedVaultKey` (`VK` + subkeys), which is automatically zeroized on drop.
 pub struct Vault {
@@ -168,7 +168,7 @@ pub struct Vault {
 }
 
 impl Vault {
-    /// Create a new Tier 1 (master password only) `.kleion` file.
+    /// Create a new Tier 1 (master password only) `.kl` file.
     ///
     /// Fails with [`VaultError::AlreadyExists`] if `path` already exists.
     /// Returns the unlocked [`Vault`] and, if `with_recovery` is true, the grouped
@@ -338,7 +338,7 @@ impl Vault {
         })
     }
 
-    /// Inspect an existing `.kleion` file in read-only mode without unlocking it.
+    /// Inspect an existing `.kl` file in read-only mode without unlocking it.
     ///
     /// Verifies Kleion's SQLite `application_id` and `user_version` and returns the
     /// unencrypted header and keyslot descriptors so callers know which unlock factors
@@ -939,7 +939,7 @@ mod tests {
     #[test]
     fn tier1_create_reopen_meta_and_single_file_pragmas() {
         let dir = tempdir().unwrap();
-        let path = dir.path().join("personal.kleion");
+        let path = dir.path().join("personal.kl");
         let meta = VaultMeta::new("Personal", 1_700_000_000_000);
 
         let (mut vault, recovery) =
@@ -976,8 +976,8 @@ mod tests {
         drop(vault);
 
         // Verify single-file constraints: no -wal or -shm files, correct application_id
-        assert!(!dir.path().join("personal.kleion-wal").exists());
-        assert!(!dir.path().join("personal.kleion-shm").exists());
+        assert!(!dir.path().join("personal.kl-wal").exists());
+        assert!(!dir.path().join("personal.kl-shm").exists());
         let raw_conn = Connection::open(&path).unwrap();
         let app_id: i32 = raw_conn
             .pragma_query_value(None, "application_id", |r| r.get(0))
@@ -1002,7 +1002,7 @@ mod tests {
     #[test]
     fn tier2_keyfile_create_and_reopen() {
         let dir = tempdir().unwrap();
-        let path = dir.path().join("tier2.kleion");
+        let path = dir.path().join("tier2.kl");
         let meta = VaultMeta::new("Work", 1_700_000_000_000);
 
         let created = Vault::create_tier2_with_keyfile(
@@ -1040,7 +1040,7 @@ mod tests {
     #[test]
     fn n03_n04_n13_n14_sqlite_tampering_rejected_on_open() {
         let dir = tempdir().unwrap();
-        let path = dir.path().join("tamper.kleion");
+        let path = dir.path().join("tamper.kl");
         let meta = VaultMeta::new("TamperTest", 1_700_000_000_000);
         let created =
             Vault::create_tier2_with_keyfile(&path, b"pw", KdfParams::minimum(), &meta, "kf", true)
@@ -1097,7 +1097,7 @@ mod tests {
         let dir = tempdir().unwrap();
 
         // Tier 1 without recovery
-        let t1_path = dir.path().join("t1.kleion");
+        let t1_path = dir.path().join("t1.kl");
         let meta = VaultMeta::new("T1", 1_700_000_000_000);
         let (v1, _) =
             Vault::create_tier1(&t1_path, b"pw", KdfParams::minimum(), &meta, false).unwrap();
@@ -1111,7 +1111,7 @@ mod tests {
         assert_eq!(info1.keyslots.len(), 1);
 
         // Tier 2 with keyfile + recovery
-        let t2_path = dir.path().join("t2.kleion");
+        let t2_path = dir.path().join("t2.kl");
         let created = Vault::create_tier2_with_keyfile(
             &t2_path,
             b"pw",
@@ -1144,7 +1144,7 @@ mod tests {
     #[test]
     fn c2_in_session_tampering_cannot_be_laundered_and_c8_rejects_injected_triggers() {
         let dir = tempdir().unwrap();
-        let path = dir.path().join("c2_c8.kleion");
+        let path = dir.path().join("c2_c8.kl");
         let meta = VaultMeta::new("Hardened", 1_700_000_000_000);
 
         let (mut vault, _) =
@@ -1173,7 +1173,7 @@ mod tests {
         drop(vault);
 
         // C8: Injecting a trigger into a valid vault file must be rejected on inspect & open.
-        let path2 = dir.path().join("c8_trigger.kleion");
+        let path2 = dir.path().join("c8_trigger.kl");
         let (v2, _) =
             Vault::create_tier1(&path2, b"pw", KdfParams::minimum(), &meta, false).unwrap();
         drop(v2);
@@ -1196,7 +1196,7 @@ mod tests {
     #[test]
     fn app_secret_seal_open_roundtrip_and_domain_isolation() {
         let dir = tempdir().unwrap();
-        let path = dir.path().join("app_secret.kleion");
+        let path = dir.path().join("app_secret.kl");
         let meta = VaultMeta::new("AppSecret", 1_700_000_000_000);
         let (vault, _) =
             Vault::create_tier1(&path, b"pw", KdfParams::minimum(), &meta, false).unwrap();

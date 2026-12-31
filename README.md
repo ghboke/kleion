@@ -1,6 +1,6 @@
 # Kleion Core & CLI (`kleion` / `kl`)
 
-Kleion 是一套基于现代密码学原语构建的开源离线密码库核心与命令行工具（支持完整命令 `kleion` 与简写 `kl`），采用单文件 SQLite 容器（`.kleion`），原生支持条目级独立密钥、分档离线双因子解锁、64 KiB 分块加密附件以及 KeePass KDBX3/KDBX4 双向互操作。
+Kleion 是一套基于现代密码学原语构建的开源离线密码库核心与命令行工具（支持完整命令 `kleion` 与简写 `kl`），采用单文件 SQLite 容器（`.kl`），原生支持条目级独立密钥、分档离线双因子解锁、64 KiB 分块加密附件以及 KeePass KDBX3/KDBX4 双向互操作。
 
 - **官方网站**：[https://kleion.app](https://kleion.app)
 - **开源许可**：[Apache-2.0](LICENSE)
@@ -65,32 +65,32 @@ cargo build --release -p kleion-cli
 
 ## CLI 快速上手（`kleion` / `kl`）
 
-> 以下所有示例中的 `kleion` 均可直接替换为简写命令 `kl`（如 `kl init personal.kleion`）。
+> 以下所有示例中的 `kleion` 均可直接替换为简写命令 `kl`（如 `kl init personal.kl`）。
 
 ```bash
 # 1. 创建第一档库（附恢复码；低内存或自动化测试可加 --fast-kdf）
-kleion init personal.kleion --name "Personal" --recovery
+kleion init personal.kl --name "Personal" --recovery
 
 # 2. 新增条目（交互隐藏回显输入密码，或配合 --password-stdin 从标准输入读取）
-kleion add personal.kleion --title "GitHub" --username alice --prompt-secret
+kleion add personal.kl --title "GitHub" --username alice --prompt-secret
 
 # 3. 列出与查看（默认隐藏敏感字段，传 --show-secrets 显式显示）
-kleion list personal.kleion
-kleion get personal.kleion <ITEM_UUID> --show-secrets
+kleion list personal.kl
+kleion get personal.kl <ITEM_UUID> --show-secrets
 
 # 4. 更新条目、查看历史版本、加密分块附件与导出附件
-kleion update personal.kleion <ITEM_UUID> --notes "rotated" --prompt-secret
-kleion history personal.kleion <ITEM_UUID>
-kleion attach personal.kleion <ITEM_UUID> ./cert.pem
-kleion export-blob personal.kleion <ITEM_UUID> cert.pem ./cert_out.pem
+kleion update personal.kl <ITEM_UUID> --notes "rotated" --prompt-secret
+kleion history personal.kl <ITEM_UUID>
+kleion attach personal.kl <ITEM_UUID> ./cert.pem
+kleion export-blob personal.kl <ITEM_UUID> cert.pem ./cert_out.pem
 
 # 5. 升级到第二档（生成 48B .klkey 密钥文件并轮换 VK）
-kleion upgrade personal.kleion --keyfile my.klkey --recovery
+kleion upgrade personal.kl --keyfile my.klkey --recovery
 
 # 6. KDBX 导入导出与全量容器完整性校验
-kleion import-kdbx personal.kleion old.kdbx --keyfile my.klkey --skip-duplicates
-kleion export-kdbx personal.kleion backup.kdbx --keyfile my.klkey
-kleion verify personal.kleion --keyfile my.klkey
+kleion import-kdbx personal.kl old.kdbx --keyfile my.klkey --skip-duplicates
+kleion export-kdbx personal.kl backup.kdbx --keyfile my.klkey
+kleion verify personal.kl --keyfile my.klkey
 ```
 
 ---
