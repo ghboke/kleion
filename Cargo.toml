@@ -1,0 +1,71 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kleion-crypto",
+    "crates/kleion-vault",
+    "crates/kleion-factor",
+    "crates/kleion-kdbx",
+    "crates/kleion-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0"
+repository = "https://github.com/ghboke/kleion"
+homepage = "https://kleion.app"
+
+[workspace.dependencies]
+argon2 = "0.5"
+bech32 = "0.11"
+chacha20poly1305 = "0.10"
+ciborium = "0.2"
+clap = { version = "4", features = ["derive"] }
+kleion-crypto = { path = "crates/kleion-crypto" }
+kleion-factor = { path = "crates/kleion-factor" }
+kleion-kdbx = { path = "crates/kleion-kdbx" }
+kleion-vault = { path = "crates/kleion-vault" }
+getrandom = "0.2"
+hex = "0.4"
+hkdf = "0.12"
+hmac = "0.12"
+keepass = { version = "0.8", features = ["save_kdbx4"] }
+rpassword = "7"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+subtle = "2.6"
+tempfile = "3"
+thiserror = "2"
+zeroize = { version = "1.8", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0
+
+# Optimize cryptographic hot-path crates in dev builds so Argon2id (256 MiB / t=3 / p=4)
+# unlocks in ~0.3s without slowing down incremental test builds.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+[profile.dev.package.chacha20]
+opt-level = 3
+[profile.dev.package.chacha20poly1305]
+opt-level = 3
+[profile.dev.package.poly1305]
+opt-level = 3
+[profile.dev.package.sha2]
+opt-level = 3
+[profile.dev.package.hmac]
+opt-level = 3
+[profile.dev.package.hkdf]
+opt-level = 3
+[profile.dev.package.kleion-crypto]
+opt-level = 3

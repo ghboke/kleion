@@ -1,0 +1,73 @@
+{
+  "spec_version": 1,
+  "suite_id": 1,
+  "description": "Encrypt-then-Commit full CMT-4 key/commitment derivation (64B HKDF: 32B K_enc + 32B K_cmt), 256B padded frames, and dCBOR key ordering (spec/format.md \u00a72.2, \u00a75.1)",
+  "commit_cases": [
+    {
+      "name": "item-aead-commit",
+      "domain_info": "kleion/v1/item-aead",
+      "nonce": "000102030405060708090a0b0c0d0e0f1011121314151617",
+      "key": "9999999999999999999999999999999999999999999999999999999999999999",
+      "expected_k_enc": "b123ba9c3f0b1233ba139c448b977d7a1c33f26ed7ba85bc502eae761de07a79",
+      "expected_k_cmt": "b83b7af334c9f06431294c12a17b19e421545bf8cdf964ef0ac76564a837997c"
+    },
+    {
+      "name": "blob-aead-commit",
+      "domain_info": "kleion/v1/blob-aead",
+      "nonce": "000102030405060708090a0b0c0d0e0f1011121314151617",
+      "key": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "expected_k_enc": "5d5c4ffbe99f500ebdf496288785208356be7ae3d811bffc790e18aaf3318771",
+      "expected_k_cmt": "0a027f6125a379a07a951e99e0aee81176bae6e95d7578790826cea2e6893e33"
+    }
+  ],
+  "dcbor_cases": [
+    {
+      "name": "rfc8949-length-first-map-sort",
+      "entries": [
+        [
+          "kdf_m",
+          32768
+        ],
+        [
+          "tier",
+          2
+        ],
+        [
+          "ctx",
+          "v1"
+        ],
+        [
+          "salt",
+          1
+        ]
+      ],
+      "expected_hex": "a4636374786276316473616c7401647469657202656b64665f6d198000"
+    }
+  ],
+  "frame_padding_cases": [
+    {
+      "payload_len": 0,
+      "expected_frame_len": 256
+    },
+    {
+      "payload_len": 1,
+      "expected_frame_len": 256
+    },
+    {
+      "payload_len": 252,
+      "expected_frame_len": 256
+    },
+    {
+      "payload_len": 253,
+      "expected_frame_len": 512
+    },
+    {
+      "payload_len": 508,
+      "expected_frame_len": 512
+    },
+    {
+      "payload_len": 509,
+      "expected_frame_len": 768
+    }
+  ]
+}

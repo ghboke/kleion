@@ -1,0 +1,20 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+
+# Vault / test artifacts
+*.cvault
+*.cvault-wal
+*.cvault-shm
+*.cvault-journal
+*.kdbx
+*.cvkey
+*.keyfile
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

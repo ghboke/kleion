@@ -1,0 +1,21 @@
+{
+  "spec_version": 1,
+  "suite_id": 1,
+  "description": "48-byte .keyfile binary encoding and BIP-350 Bech32m klrec recovery key vectors (spec/format.md \u00a73.1, \u00a73.2)",
+  "keyfile_cases": [
+    {
+      "name": "keyfile-0x42-payload",
+      "payload": "4242424242424242424242424242424242424242424242424242424242424242",
+      "expected_keyfile_48b": "4b4c4b45590001004242424242424242424242424242424242424242424242424242424242424242f7c47c1afa8c27f0",
+      "expected_raw_factor_output": "425ed4e4a36b30ea21b90e21c712c649e8214c29b7eaf68089d1039c6e55384c"
+    }
+  ],
+  "recovery_cases": [
+    {
+      "name": "recovery-0xab-256bit",
+      "recovery_key": "abababababababababababababababababababababababababababababababab",
+      "hrp": "klrec",
+      "expected_grouped_bech32m": "klrec1-4w46-h2at-4w46-h2at-4w46-h2at-4w46-h2at-4w46-h2at-4w46-h2at-4w4s-f0gq-r0"
+    }
+  ]
+}

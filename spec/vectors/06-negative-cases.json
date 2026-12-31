@@ -1,0 +1,21 @@
+{
+  "spec_version": 1,
+  "suite_id": 1,
+  "description": "Mandatory negative security test matrix N-01..N-14 mapped to verified test suites (spec/test-vectors.md §4)",
+  "negative_cases": [
+    { "id": "N-01", "scenario": "kdf_m < 32768 or kdf_t == 0 or kdf_p == 0", "expected_error": "KdfParamTooWeak", "rust_test": "kleion-crypto::crypto_vectors::n01_n02_kdf_params_bounds" },
+    { "id": "N-02", "scenario": "kdf_m > 1048576 (DoS) or kdf_t > 20 or kdf_p > 16", "expected_error": "KdfParamExceedsLimit", "rust_test": "kleion-crypto::crypto_vectors::n01_n02_kdf_params_bounds" },
+    { "id": "N-03", "scenario": "Downgrade header.tier from Tier 2 to Tier 1", "expected_error": "DecryptionFailed / MacMismatch", "rust_test": "kleion-crypto::keyslots::n03_n04_downgrade_and_slot_tampering_rejected" },
+    { "id": "N-04", "scenario": "Silently delete or tamper a keyslot row or label", "expected_error": "MacMismatch", "rust_test": "kleion-vault::tests::n03_n04_n13_n14_sqlite_tampering_rejected_on_open" },
+    { "id": "N-05", "scenario": "Tamper password slot kdf_params or salt", "expected_error": "DecryptionFailed / MacMismatch", "rust_test": "kleion-crypto::crypto_vectors::key_wrap_tier2_chain_and_n05_tamper" },
+    { "id": "N-06", "scenario": "Arbitrary text file or 1-bit corrupted 48B .keyfile", "expected_error": "InvalidKeyfile", "rust_test": "kleion-crypto::keyslots::n06_keyfile_format_and_corruption_checks" },
+    { "id": "N-07", "scenario": "1-char typo, transposition, mixed case, or legacy Bech32 recovery key", "expected_error": "InvalidRecoveryKey", "rust_test": "kleion-crypto::keyslots::n07_recovery_key_bech32m_roundtrip_and_typos" },
+    { "id": "N-08", "scenario": "Copy item ciphertext to another item_uuid or revision", "expected_error": "DecryptionFailed", "rust_test": "kleion-crypto::crypto_vectors::commit_aead_item_and_blob_n08_n09_n11" },
+    { "id": "N-09", "scenario": "Flip 1 bit in item commit_tag", "expected_error": "CommitmentMismatch", "rust_test": "kleion-crypto::crypto_vectors::commit_aead_item_and_blob_n08_n09_n11" },
+    { "id": "N-10", "scenario": "Non-zero padding byte, unaligned frame, or out-of-bounds declared_len", "expected_error": "InvalidFrame", "rust_test": "kleion-crypto::crypto_vectors::padded_item_frame_boundaries_and_n10_tamper" },
+    { "id": "N-11", "scenario": "Reorder, drop, or truncate final blob chunk", "expected_error": "DecryptionFailed / IntegrityMismatch", "rust_test": "kleion-vault::vault_operations::n11_n12_n13_attacks_and_invalid_files" },
+    { "id": "N-12", "scenario": "Physically delete history or blob row from SQLite", "expected_error": "IntegrityMismatch", "rust_test": "kleion-vault::vault_operations::n11_n12_n13_attacks_and_invalid_files" },
+    { "id": "N-13", "scenario": "Tamper unencrypted column without updating row_digest", "expected_error": "IntegrityMismatch", "rust_test": "kleion-vault::vault_operations::n11_n12_n13_attacks_and_invalid_files" },
+    { "id": "N-14", "scenario": "Tamper manifest.version_counter or item_count", "expected_error": "MacMismatch", "rust_test": "kleion-vault::tests::n03_n04_n13_n14_sqlite_tampering_rejected_on_open" }
+  ]
+}

@@ -1,0 +1,36 @@
+[package]
+name = "kleion-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Kleion command-line interface"
+keywords = ["password-manager", "cli", "security", "encryption", "kdbx"]
+categories = ["command-line-utilities", "cryptography"]
+
+[[bin]]
+name = "kleion"
+path = "src/bin/kleion.rs"
+
+[[bin]]
+name = "kl"
+path = "src/bin/kl.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap.workspace = true
+kleion-crypto.workspace = true
+kleion-factor.workspace = true
+kleion-kdbx.workspace = true
+kleion-vault.workspace = true
+hex.workspace = true
+rpassword.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
